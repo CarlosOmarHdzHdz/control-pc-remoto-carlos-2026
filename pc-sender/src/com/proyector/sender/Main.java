@@ -144,6 +144,8 @@ public final class Main {
         private String displaySignature = "";
         private List<HostNetwork.Route> currentRoutes = List.of();
         private final Timer refresh;
+        private final JButton timerButton = button("Programar apagado", false);
+        private final Timer countdown = new Timer(500, event -> updateTimer());
 
         SenderWindow() {
             super("Orbivía · Emisor");
@@ -173,6 +175,9 @@ public final class Main {
             stats.add(video);
             stats.add(videoLimit);
             footer.add(stats, BorderLayout.EAST);
+            timerButton.addActionListener(event -> editTimer());
+            footer.add(timerButton, BorderLayout.WEST);
+            countdown.start();
             root.add(footer, BorderLayout.SOUTH);
             selectSection(0, false);
 
@@ -193,6 +198,8 @@ public final class Main {
             addWindowListener(new WindowAdapter() {
                 @Override public void windowActivated(WindowEvent event) { if (appearance.getSelectedIndex() == 0) updateAppearance(); }
                 @Override public void windowClosed(WindowEvent event) {
+                    countdown.stop();
+                    controls.setTimer(0);
                     refresh.stop();
                     section.motion.stop();
                     tabs.motion.stop();
@@ -550,6 +557,32 @@ public final class Main {
             } catch (IOException error) {
                 showMessage("Windows no pudo abrir el puerto de conexión.", true);
             }
+        }
+
+        private void updateTimer() {
+            controls.checkTimer((ok, detail) -> SwingUtilities.invokeLater(() -> showMessage(detail, !ok)));
+            long seconds = controls.remainingSeconds();
+            String label = seconds == 0 ? "Programar apagado" : String.format("Cancelar apagado  %02d:%02d:%02d",
+                    seconds / 3600, seconds / 60 % 60, seconds % 60);
+            if (!label.equals(timerButton.getText())) timerButton.setText(label);
+        }
+
+        private void editTimer() {
+            if (controls.remainingSeconds() > 0) {
+                controls.setTimer(0);
+                showMessage("Apagado cancelado.", false);
+            } else {
+                JSpinner minutes = new JSpinner(new SpinnerNumberModel(30, 1, 1440, 1));
+                Object[] content = {"Minutos hasta apagar la PC (1 a 1440)", minutes,
+                        "Guarda tu trabajo y deja Orbivía abierta o minimizada."};
+                if (JOptionPane.showConfirmDialog(this, content, "Programar apagado",
+                        JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) return;
+                try { minutes.commitEdit(); }
+                catch (java.text.ParseException invalid) { showMessage("Escribe un número de minutos válido.", true); return; }
+                controls.setTimer((Integer) minutes.getValue());
+                showMessage("Apagado programado. Cerrar Orbivía cancela la cuenta.", false);
+            }
+            updateTimer();
         }
 
         private void stopServer() {

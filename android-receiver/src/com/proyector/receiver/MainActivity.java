@@ -176,6 +176,10 @@ public final class MainActivity extends Activity {
     private Button connect, manualToggle, usbSettings, adb, forget, startSecond, mute, qualityButton, rateButton;
     private EditText pin, address, port;
     private VolumeFader slider;
+    private Button timerAction;
+    private TextView timerReadout;
+    private long timerEnd = -1;
+    private final Runnable timerTick = this::refreshTimer;
     private AlertDialog verifyDialog, viewerDialog, textDialog;
     private WifiManager.MulticastLock broadcasts;
     private final BroadcastReceiver batteryChanges = new BroadcastReceiver() {
@@ -220,6 +224,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         foreground = true;
+        refreshTimer();
         link.foreground(true);
         IntentFilter filter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         Intent sticky = Build.VERSION.SDK_INT >= 33
@@ -241,6 +246,7 @@ public final class MainActivity extends Activity {
         desktop.endGesture();
         main.removeCallbacks(accessibleVolume);
         foreground = false;
+        main.removeCallbacks(timerTick);
         link.foreground(false);
         configureStream();
         unregisterReceiver(batteryChanges);
@@ -738,8 +744,23 @@ public final class MainActivity extends Activity {
         shortcuts.addView(sectionTitle("keyboard", "Atajos de Windows"));
         add(shortcuts, tilePair(shortcut("Escritorio", 1), shortcut("Cambiar ventana", 2)), 8);
         add(shortcuts, shortcut("Administrador de tareas", 3), 7);
+        LinearLayout timer = card(false);
+        timer.setBackground(gradientSurface(new int[]{INK, 0xFF194766}, 16, 0));
+        LinearLayout timerTitle = horizontal();
+        timerTitle.setGravity(Gravity.CENTER_VERTICAL);
+        timerTitle.addView(new Icon(this, "clock", MINT), lp(dp(24), dp(24)));
+        TextView caption = text("Apagado programado", 17, ON_INK, true);
+        caption.setPadding(dp(9), 0, 0, 0);
+        timerTitle.addView(caption, weighted(1));
+        timer.addView(timerTitle);
+        timerReadout = text("", 14, ON_INK, true);
+        add(timer, timerReadout, 9);
+        timerAction = button("Programar apagado", true);
+        timerAction.setOnClickListener(view -> editTimer());
+        add(timer, timerAction, 12);
         LinearLayout system = vertical();
-        system.addView(shortcuts, lp(-1, -2));
+        system.addView(timer, lp(-1, -2));
+        add(system, shortcuts, 10);
         add(system, power, 10);
         LinearLayout soundControls = vertical();
         soundControls.addView(audio);
@@ -1071,6 +1092,7 @@ public final class MainActivity extends Activity {
     private void refresh() {
         if (homeStatus == null) return;
         boolean connected = state == ReceiverLink.State.CONNECTED;
+        refreshTimer();
         displayMap.status(connected, connected && !secondary.isEmpty());
         paintPowerIcons();
         homeOpen.setText(connected ? "Abrir escritorio  →" : "Vincular PC  →");
@@ -1586,6 +1608,59 @@ public final class MainActivity extends Activity {
             textDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
     }
 
+    private void refreshTimer() {
+        main.removeCallbacks(timerTick);
+        boolean connected = state == ReceiverLink.State.CONNECTED;
+        timerAction.setEnabled(connected && timerEnd >= 0);
+        boolean active = timerEnd > 0;
+        timerAction.setText(active ? "Cancelar apagado" : "Programar apagado");
+        timerReadout.setTextSize(active ? 29 : 14);
+        timerReadout.setTextColor(active ? MINT : ON_INK);
+        if (!connected) timerReadout.setText("Conecta la PC para consultar su temporizador.");
+        else if (timerEnd < 0) timerReadout.setText("Requiere Orbivía 1.16 o posterior en Windows.");
+        else if (!active) timerReadout.setText("Elige entre 1 minuto y 24 horas.");
+        else {
+            long seconds = Math.max(0, (timerEnd - SystemClock.elapsedRealtime() + 999) / 1000);
+            timerReadout.setText(String.format(java.util.Locale.ROOT, "%02d:%02d:%02d",
+                    seconds / 3600, seconds / 60 % 60, seconds % 60));
+            if (foreground) main.postDelayed(timerTick, 1000);
+        }
+    }
+
+    private void editTimer() {
+        if (timerEnd > 0) {
+            execute(Wire.POWER_TIMER, 0);
+            return;
+        }
+        LinearLayout form = vertical();
+        form.setPadding(dp(20), dp(10), dp(20), dp(8));
+        EditText minutes = field("Minutos", InputType.TYPE_CLASS_NUMBER);
+        minutes.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
+        minutes.setText("30");
+        minutes.setSelectAllOnFocus(true);
+        form.addView(minutes);
+        LinearLayout presets = horizontal();
+        for (int value : new int[]{15, 30, 60}) {
+            Button preset = button(value + " min", false);
+            preset.setOnClickListener(view -> minutes.setText(String.valueOf(value)));
+            addSegment(presets, preset);
+        }
+        add(form, presets, 8);
+        add(form, text("Guarda tu trabajo. La cuenta sigue aunque desconectes el teléfono. Cerrar Orbivía en Windows la cancela.", 14, MUTED, false), 12);
+        AlertDialog picker = dialog().setTitle("Apagar PC en minutos").setView(form)
+                .setNegativeButton("Cancelar", null).setPositiveButton("Programar", null).show();
+        picker.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String number = minutes.getText().toString();
+            int value = number.matches("[0-9]{1,4}") ? Integer.parseInt(number) : 0;
+            if (value < 1 || value > 1440) {
+                minutes.setError("Escribe de 1 a 1440 minutos");
+                return;
+            }
+            if (state == ReceiverLink.State.CONNECTED && timerEnd == 0) execute(Wire.POWER_TIMER, value);
+            picker.dismiss();
+        });
+    }
+
     private void execute(int order, int... values) {
         boolean sent = link.send(order, values);
         command = sent ? "Esperando respuesta de Windows…" : "La conexión se interrumpió. Vuelve a intentarlo.";
@@ -1621,6 +1696,7 @@ public final class MainActivity extends Activity {
             status = message;
             error = failed;
             if (next != ReceiverLink.State.CONNECTED) {
+                timerEnd = -1;
                 latency = -1;
                 history.clear();
                 volume = battery = -1;
@@ -1704,6 +1780,12 @@ public final class MainActivity extends Activity {
         }
 
         @Override public void result(boolean ok, String message) {
+            if (message.matches("TIMER:[0-9]{1,5}")) {
+                long seconds = Long.parseLong(message.substring(6));
+                timerEnd = seconds == 0 ? 0 : SystemClock.elapsedRealtime() + seconds * 1000;
+                refreshTimer();
+                return;
+            }
             if (message.startsWith("STAT:") || message.startsWith("VOL:")) {
                 String[] values = message.split(":", -1);
                 if (values.length >= 3) {

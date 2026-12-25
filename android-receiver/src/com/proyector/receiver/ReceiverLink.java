@@ -310,6 +310,10 @@ final class ReceiverLink implements AutoCloseable {
                     connection = next;
                     next.start();
                     next.sendView(view);
+                    next.enqueue(out -> {
+                        out.writeInt(Wire.PING);
+                        out.writeLong(Wire.TIMER_PROBE);
+                    }, false);
                     if (token.startsWith(Wire.ROUTE_TOKEN_PREFIX)) {
                         next.enqueue(out -> out.writeInt(Wire.REQUEST_VPN_ROUTE), false);
                     }
@@ -359,7 +363,9 @@ final class ReceiverLink implements AutoCloseable {
                     break;
                 }
                 case Wire.PONG: {
-                    long delay = SystemClock.elapsedRealtime() - input.readLong();
+                    long sentAt = input.readLong();
+                    if (sentAt == Wire.TIMER_PROBE) break;
+                    long delay = SystemClock.elapsedRealtime() - sentAt;
                     if (delay >= 0 && delay <= 12_000) current(desired, link, () -> ui.latency(delay));
                     break;
                 }

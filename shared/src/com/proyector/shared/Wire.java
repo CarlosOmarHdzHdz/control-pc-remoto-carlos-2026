@@ -53,6 +53,9 @@ public final class Wire {
     // Curated Windows shortcuts. Values are validated again by the Windows helper.
     public static final int SHORTCUT = 20;
     public static final int REQUEST_VPN_ROUTE = 21;
+    public static final int POWER_TIMER = 22;
+    // Legacy hosts echo this probe as a normal pong.
+    public static final long TIMER_PROBE = -22L;
 
     public static final int PAUSED = 0;
     public static final int DESKTOP = 1;

@@ -114,6 +114,11 @@ final class Icon extends View {
                 shape.moveTo(21, 16); shape.lineTo(4, 16); shape.lineTo(8, 20);
                 canvas.drawPath(shape, paint);
                 break;
+            case "clock":
+                canvas.drawCircle(12, 12, 9, paint);
+                canvas.drawLine(12, 7, 12, 12, paint);
+                canvas.drawLine(12, 12, 16, 14, paint);
+                break;
             case "home":
                 shape.moveTo(3, 11); shape.lineTo(12, 3); shape.lineTo(21, 11);
                 shape.moveTo(5, 10); shape.lineTo(5, 21); shape.lineTo(19, 21); shape.lineTo(19, 10);

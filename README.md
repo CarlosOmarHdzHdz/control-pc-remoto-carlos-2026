@@ -4,10 +4,10 @@ Mira el escritorio completo de Windows desde Android y manéjalo con la pantalla
 
 ## Descargar e instalar
 
-- **Windows 10/11 de 64 bits.** El instalador guarda Orbivía en tu perfil y añade accesos al escritorio y a Inicio. Abre la aplicación y haz clic derecho en su icono para elegir **Anclar a la barra de tareas**. Usa **Minimizar** para mantener el emisor en la barra de tareas. La **X** y **Salir** cierran Orbivía y desconectan el emisor. [Descargar el instalador para Windows](https://raw.githubusercontent.com/CarlosOmarHdzHdz/control-pc-remoto-carlos-2026/v1.15.1/downloads/Orbivia-Windows-1.15.1.msi)
-- **Android 6 o posterior.** Instala la APK sobre la versión anterior para conservar tu PC vinculada. [Descargar Orbivía para Android](https://raw.githubusercontent.com/CarlosOmarHdzHdz/control-pc-remoto-carlos-2026/v1.15.0/downloads/Orbivia-Android-1.15.0.apk)
+- **Windows 10/11 de 64 bits.** El instalador guarda Orbivía en tu perfil y añade accesos al escritorio y a Inicio. Abre la aplicación y haz clic derecho en su icono para elegir **Anclar a la barra de tareas**. Usa **Minimizar** para mantener el emisor en la barra de tareas. La **X** y **Salir** cierran Orbivía y desconectan el emisor. [Descargar el instalador para Windows](https://raw.githubusercontent.com/CarlosOmarHdzHdz/control-pc-remoto-carlos-2026/v1.16.0/downloads/Orbivia-Windows-1.16.0.msi)
+- **Android 6 o posterior.** Instala la APK sobre la versión anterior para conservar tu PC vinculada. [Descargar Orbivía para Android](https://raw.githubusercontent.com/CarlosOmarHdzHdz/control-pc-remoto-carlos-2026/v1.16.0/downloads/Orbivia-Android-1.16.0.apk)
 
-En Android, toca el icono de apariencia junto al estado de conexión. En Windows, usa el selector en la parte superior. Ambos recuerdan tu elección entre **Sistema**, **Blanco** y **Oscuro**. En Inicio, toca la batería para consultar ambos equipos, el volumen para abrir los controles o la latencia para ir al gráfico. Dentro del escritorio, abre **Controles del visor** para cambiar entre directo, panel táctil y Solo ver. Desde ahí también puedes girar, abrir el teclado, guardar una captura o cambiar de pantalla. [Sumas SHA-256](downloads/SHA256SUMS-1.15.1.txt)
+En Android, toca el icono de apariencia junto al estado de conexión. En Windows, usa el selector en la parte superior. Ambos recuerdan tu elección entre **Sistema**, **Blanco** y **Oscuro**. En Inicio, toca la batería para consultar ambos equipos, el volumen para abrir los controles o la latencia para ir al gráfico. Dentro del escritorio, abre **Controles del visor** para cambiar entre directo, panel táctil y Solo ver. Desde ahí también puedes girar, abrir el teclado, guardar una captura o cambiar de pantalla. [Sumas SHA-256](downloads/SHA256SUMS-1.16.0.txt)
 
 ## Conectar
 
@@ -37,6 +37,10 @@ Cuando un enlace activo se interrumpe, la app intenta recuperarlo. En el modo co
 - **Panel táctil.** Ajusta su sensibilidad entre 50 % y 300 % para adaptar el desplazamiento del cursor a tu pantalla.
 - **Atajos y multimedia.** Envía los atajos limitados **Win+D**, **Alt+Tab** y **Ctrl+Shift+Esc**, y controla reproducción, pista anterior y siguiente sin salir del escritorio.
 - **Audio y energía.** Consulta el volumen real y la batería de Windows. Sube o baja el nivel en pasos de 5 %, silencia, reactiva o fíjalo con el deslizador. Puedes bloquear, suspender, reiniciar o apagar la PC. Suspensión, reinicio y apagado requieren confirmación en Android.
+
+## Apagado programado
+
+En **Controles** de Android o en la parte inferior de Orbivía para Windows, pulsa **Programar apagado**. Elige de 1 a 1440 minutos y confirma. Puedes cancelar desde cualquiera de los dos dispositivos. El temporizador funciona localmente en la PC incluso si el teléfono pierde la conexión. Mantén Windows despierto y Orbivía abierta o minimizada. Cerrar el emisor con la X cancela la cuenta. Guarda tu trabajo antes de que termine.
 
 ## Segundo monitor
 

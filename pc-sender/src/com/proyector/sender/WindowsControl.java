@@ -30,6 +30,24 @@ final class WindowsControl {
     private BufferedReader replies;
     private BufferedWriter commands;
     private Path executable;
+    private long deadline;
+
+    synchronized boolean setTimer(int minutes) {
+        if (minutes < 0 || minutes > 1440) return false;
+        deadline = minutes == 0 ? 0 : System.nanoTime() + TimeUnit.MINUTES.toNanos(minutes);
+        return true;
+    }
+
+    synchronized long remainingSeconds() {
+        if (deadline == 0) return 0;
+        return Math.max(1, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime() + 999_999_999L));
+    }
+
+    synchronized void checkTimer(BiConsumer<Boolean, String> feedback) {
+        if (deadline == 0 || deadline - System.nanoTime() > 0) return;
+        deadline = 0;
+        request(Wire.SHUTDOWN, 0, () -> true, feedback);
+    }
 
     WindowsControl() {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

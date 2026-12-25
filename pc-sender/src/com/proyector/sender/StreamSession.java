@@ -41,6 +41,7 @@ final class StreamSession {
     private final Map<Integer, SentFrame> inFlight = new LinkedHashMap<>();
     private final AdaptiveVideo video = new AdaptiveVideo();
     private boolean sentVpnRoute;
+    private boolean timerClient;
     private volatile ViewRequest view = new ViewRequest(0, Wire.PAUSED, 2, 30, true);
     private Viewport viewport;
     private Robot pointer;
@@ -200,6 +201,11 @@ final class StreamSession {
                 switch (operation) {
                     case Wire.PING -> {
                         long time = input.readLong();
+                        if (time == Wire.TIMER_PROBE) {
+                            timerClient = true;
+                            sendTimer();
+                            continue;
+                        }
                         enqueue(out -> { out.writeInt(Wire.PONG); out.writeLong(time); });
                     }
                     case Wire.VIEW -> readView();
@@ -210,7 +216,17 @@ final class StreamSession {
                         if (percent < 0 || percent > 100) throw new IOException("Volumen inválido");
                         queryWindows(operation, percent);
                     }
-                    case Wire.STATUS, Wire.MUTE, Wire.VOLUME_UP, Wire.VOLUME_DOWN,
+                    case Wire.POWER_TIMER -> {
+                        int minutes = input.readInt();
+                        if (!timerClient || !controls.setTimer(minutes)) throw new IOException("Temporizador inválido");
+                        sendTimer();
+                        notice(true, minutes == 0 ? "Apagado cancelado" : "Apagado programado en la PC");
+                    }
+                    case Wire.STATUS -> {
+                        if (timerClient) sendTimer();
+                        queryWindows(operation, 0);
+                    }
+                    case Wire.MUTE, Wire.VOLUME_UP, Wire.VOLUME_DOWN,
                          Wire.LOCK, Wire.SLEEP, Wire.SHUTDOWN, Wire.RESTART -> queryWindows(operation, 0);
                     case Wire.SHORTCUT -> {
                         int shortcut = input.readInt();
@@ -335,6 +351,10 @@ final class StreamSession {
             if (!ok && operation == Wire.STATUS) notice(true, "STAT:NA:0:NA:0");
             else notice(ok, message);
         });
+    }
+
+    private void sendTimer() {
+        notice(true, "TIMER:" + controls.remainingSeconds());
     }
 
     private void notice(boolean ok, String message) {

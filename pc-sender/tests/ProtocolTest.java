@@ -134,6 +134,8 @@ public final class ProtocolTest {
             client.expectQuiet();
             check(client.token.startsWith(Wire.ROUTE_TOKEN_PREFIX), "Capacidad de ruta privada");
             client.requestVpnRoute(host.port());
+            check(client.timer(null) == 0, "Sin apagado pendiente");
+            check(client.timer(30) > 1700, "Programar apagado");
             client.expectQuiet();
             client.view(1, Wire.DESKTOP);
             int first = client.receiveFrame();
@@ -148,6 +150,8 @@ public final class ProtocolTest {
             try (Peer resumed = peer(identity, host, host.pin(), client.token)) {
                 check(resumed.authorization == Wire.OK && resumed.token.equals(client.token), "Continuar sesión autenticada");
                 resumed.ping();
+                check(resumed.timer(null) > 0, "El temporizador sobrevive a la reconexión");
+                check(resumed.timer(0) == 0, "Cancelar apagado");
                 resumed.expectQuiet();
             }
         }
@@ -221,6 +225,24 @@ public final class ProtocolTest {
                 int packet = input.readInt();
                 if (packet == Wire.PONG) { check(input.readLong() == 123, "Respuesta de conectividad"); return; }
                 discardStatus(packet);
+            }
+        }
+
+        int timer(Integer minutes) throws IOException {
+            if (minutes == null) {
+                output.writeInt(Wire.PING);
+                output.writeLong(Wire.TIMER_PROBE);
+            } else {
+                output.writeInt(Wire.POWER_TIMER);
+                output.writeInt(minutes);
+            }
+            output.flush();
+            while (true) {
+                int packet = input.readInt();
+                if (packet != Wire.NOTICE) { discardStatus(packet); continue; }
+                boolean ok = input.readBoolean();
+                String detail = input.readUTF();
+                if (ok && detail.startsWith("TIMER:")) return Integer.parseInt(detail.substring(6));
             }
         }
 
