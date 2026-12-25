@@ -8,8 +8,6 @@ import java.util.concurrent.TimeUnit;
 
 /** Local setup actions, invoked from the sender window only. */
 final class ConnectionSetup {
-    static final String DRIVER_PAGE = "https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest";
-
     private ConnectionSetup() { }
 
     static Path windowsTool(String file) {
@@ -58,27 +56,5 @@ final class ConnectionSetup {
             if (result.contains("more than one")) throw new IOException("Conecta un solo dispositivo Android por USB para prepararlo.");
             throw new IOException("ADB no encontró un teléfono autorizado. Conecta un cable de datos y activa Depuración USB.");
         } finally { if (process.isAlive()) process.destroyForcibly(); }
-    }
-
-    static Path virtualControl() {
-        Path links = Path.of(System.getenv("LOCALAPPDATA"), "Microsoft", "WinGet", "Links", "VDD Control.exe");
-        if (Files.isRegularFile(links)) return links;
-        Path global = Path.of(System.getenv("ProgramFiles"), "WinGet", "Links", "VDD Control.exe");
-        return Files.isRegularFile(global) ? global : null;
-    }
-
-    static Path installControl() throws IOException, InterruptedException {
-        Path installed = virtualControl();
-        if (installed != null) return installed;
-        Path winget = Path.of(System.getenv("LOCALAPPDATA"), "Microsoft", "WindowsApps", "winget.exe");
-        Process process = new ProcessBuilder(winget.toString(), "install", "--id", "VirtualDrivers.Virtual-Display-Driver",
-                "--exact", "--source", "winget", "--scope", "user", "--disable-interactivity")
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
-        try {
-            if (!process.waitFor(8, TimeUnit.MINUTES)) throw new IOException("La descarga tardó demasiado.");
-            installed = virtualControl();
-            if (installed == null) throw new IOException("WinGet no pudo preparar Virtual Driver Control.");
-            return installed;
-        } finally { if (process.isAlive()) process.destroy(); }
     }
 }

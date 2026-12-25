@@ -70,8 +70,8 @@ public final class MainActivity extends Activity {
     private boolean dark;
     private int appearance;
     private static final String[] THEMES = {"Sistema", "Blanco", "Oscuro"};
-    private static final int INK = 0xFF101E38;
-    private static final int MINT = 0xFF9DF5D1;
+    private static final int INK = 0xFF102C31;
+    private static final int MINT = 0xFFB9F58A;
     private static final int ON_INK = 0xFFF3FAFF;
     private static final int HOME = 0, REMOTE = 1, MONITOR = 2, CONTROLS = 3, CONNECTION = 4;
     private static final String[] TAB_NAMES = {"Inicio", "Remoto", "Monitor", "Controles", "Conexión"};
@@ -159,7 +159,7 @@ public final class MainActivity extends Activity {
     private Icon pcBatteryIcon, deviceBatteryIcon, speakerIcon;
     private boolean phoneCharging;
     private boolean waitingForMonitor;
-    private Button tailscale, pasteRoute;
+    private Button pasteRoute;
     private TextView savedRouteHint, pairingHeading;
     private LatencyHistory history;
     private Button homeOpen, viewerHandle;
@@ -285,15 +285,15 @@ public final class MainActivity extends Activity {
     private void buildUi() {
         Configuration current = getResources().getConfiguration();
         dark = appearance == 2 || (appearance == 0 && (current.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
-        BG = dark ? 0xFF0C1524 : 0xFFF1F5F9;
-        HEADER = dark ? 0xFF111E30 : Color.WHITE;
-        PANEL = dark ? 0xFF172639 : Color.WHITE;
-        WELL = dark ? 0xFF20334A : 0xFFEBF1F7;
-        BORDER = dark ? 0xFF364A60 : 0xFFCEDBE6;
+        BG = dark ? 0xFF0B191B : 0xFFF1F5F2;
+        HEADER = dark ? 0xFF102325 : Color.WHITE;
+        PANEL = dark ? 0xFF13292B : Color.WHITE;
+        WELL = dark ? 0xFF20383B : 0xFFEAF1EF;
+        BORDER = dark ? 0xFF365052 : 0xFFCEDBD6;
         TEXT = dark ? 0xFFF0F6FF : 0xFF12253A;
         MUTED = dark ? 0xFFB4C4D6 : 0xFF4E6277;
-        ACCENT = dark ? MINT : 0xFF1155C2;
-        ACCENT_SURFACE = dark ? 0xFF183D42 : 0xFFE2EDFF;
+        ACCENT = dark ? MINT : 0xFF08675E;
+        ACCENT_SURFACE = dark ? 0xFF183D42 : 0xFFD8F3E9;
         ON_ACCENT = dark ? INK : Color.WHITE;
         WARNING = dark ? 0xFFFFBA96 : 0xFF963B1E;
         DANGER = dark ? 0xFF463038 : 0xFFFFE9E6;
@@ -443,7 +443,7 @@ public final class MainActivity extends Activity {
         LinearLayout overview = vertical();
         LinearLayout hero = vertical();
         hero.setPadding(dp(18), dp(14), dp(15), dp(16));
-        hero.setBackground(gradientSurface(new int[]{INK, 0xFF153C75, 0xFF235CA6}, 20, 0));
+        hero.setBackground(gradientSurface(new int[]{INK, 0xFF12504F, 0xFF17665F}, 20, 0));
 
         LinearLayout session = horizontal();
         session.setBaselineAligned(false);
@@ -494,7 +494,7 @@ public final class MainActivity extends Activity {
         overview.addView(hero, lp(-1, -2));
 
         LinearLayout health = vertical();
-        health.addView(sectionLabel("Estado del equipo"));
+
         LinearLayout metrics = horizontal();
         metrics.setBaselineAligned(false);
         homeBattery = title("—", 20);
@@ -514,10 +514,10 @@ public final class MainActivity extends Activity {
         add(linkHealth, historyStatus, 2);
         if (history.getParent() instanceof LinearLayout) ((LinearLayout) history.getParent()).removeView(history);
         linkHealth.addView(history, lp(-1, dp(42)));
-        add(health, linkHealth, 8);
+
 
         LinearLayout actions = vertical();
-        actions.addView(sectionLabel("Modos de uso"));
+        actions.addView(sectionLabel("Accesos rápidos"));
         add(actions, tilePair(featureTile("touch", "Panel táctil", "Mover el cursor", false,
                         () -> openViewer(Wire.DESKTOP, DesktopView.Mode.TOUCHPAD)),
                 featureTile("dual", "Segundo monitor", "Extender Windows", true, () -> showPage(MONITOR, true))), 8);
@@ -527,12 +527,19 @@ public final class MainActivity extends Activity {
         separator(tools);
         tools.addView(actionRow("sliders", "Controles", "Sonido, atajos y energía", () -> showPage(CONTROLS, true)));
         separator(tools);
+        tools.addView(actionRow("clock", "Apagado programado", "Elegir minutos o cancelar", () -> {
+            showPage(CONTROLS, true);
+            timerAction.post(() -> timerAction.requestRectangleOnScreen(
+                    new android.graphics.Rect(0, -dp(100), timerAction.getWidth(), timerAction.getHeight())));
+        }));
+        separator(tools);
         homeImageProfile = text("", 12, MUTED, false);
         tools.addView(actionRow("image", "Imagen", homeImageProfile, () -> showPage(REMOTE, true)));
         add(actions, tools, 10);
-        if (wide) add(overview, health, 17);
+        add(overview, health, 3);
+        if (wide) add(overview, linkHealth, 10);
         add(content, columns(overview, actions), 0);
-        if (!wide) add(content, health, 18);
+        if (!wide) add(content, linkHealth, 12);
         return scroll(content);
     }
 
@@ -637,7 +644,7 @@ public final class MainActivity extends Activity {
     private View monitorPage() {
         LinearLayout content = page("Segundo monitor");
         LinearLayout display = card(false);
-        display.setBackground(gradientSurface(new int[]{INK, 0xFF163B67}, 16, 0));
+        display.setBackground(gradientSurface(new int[]{INK, 0xFF17544C}, 16, 0));
         displayMap = new DisplayMap(this);
         display.addView(displayMap, lp(-1, dp(wide ? 148 : 116)));
         add(display, text("Escritorio extendido", 20, ON_INK, true), 10);
@@ -650,7 +657,7 @@ public final class MainActivity extends Activity {
         add(display, startSecond, 14);
         LinearLayout help = card(false);
         help.addView(sectionLabel("Preparar en Windows"));
-        add(help, instruction("dual", "Activa otra pantalla", "En Pantallas, pulsa Preparar monitor virtual y elige Install si solo tienes una pantalla."), 13);
+        add(help, instruction("dual", "Activa otra pantalla", "En Configuración de pantallas, comprueba que Windows detecta otro monitor físico o virtual."), 13);
         separator(help);
         help.addView(instruction("screen", "Extiende el escritorio", "Pulsa Extender escritorio. Si hay varias pantallas adicionales, elige la que verá Android."));
         separator(help);
@@ -745,7 +752,7 @@ public final class MainActivity extends Activity {
         add(shortcuts, tilePair(shortcut("Escritorio", 1), shortcut("Cambiar ventana", 2)), 8);
         add(shortcuts, shortcut("Administrador de tareas", 3), 7);
         LinearLayout timer = card(false);
-        timer.setBackground(gradientSurface(new int[]{INK, 0xFF194766}, 16, 0));
+        timer.setBackground(gradientSurface(new int[]{INK, 0xFF185245}, 16, 0));
         LinearLayout timerTitle = horizontal();
         timerTitle.setGravity(Gravity.CENTER_VERTICAL);
         timerTitle.addView(new Icon(this, "clock", MINT), lp(dp(24), dp(24)));
@@ -760,11 +767,12 @@ public final class MainActivity extends Activity {
         add(timer, timerAction, 12);
         LinearLayout system = vertical();
         system.addView(timer, lp(-1, -2));
-        add(system, shortcuts, 10);
         add(system, power, 10);
         LinearLayout soundControls = vertical();
         soundControls.addView(audio);
         add(soundControls, media, 10);
+        if (wide) add(soundControls, shortcuts, 10);
+        else add(system, shortcuts, 10);
         add(content, columns(soundControls, system), 10);
         return scroll(content);
     }
@@ -796,9 +804,6 @@ public final class MainActivity extends Activity {
         usbSettings = button("Abrir ajustes de USB", false);
         usbSettings.setOnClickListener(view -> openUsbSettings());
         add(routes, usbSettings, 8);
-        tailscale = button("Abrir Tailscale", false);
-        tailscale.setOnClickListener(view -> openTailscale());
-        add(routes, tailscale, 6);
         savedRouteHint = text("", 13, ACCENT, true);
         add(routes, savedRouteHint, 8);
         pasteRoute = button("Pegar dirección de la PC", false);
@@ -898,7 +903,7 @@ public final class MainActivity extends Activity {
         if (manual || mode == ReceiverLink.Mode.VPN) {
             InetAddress ip = validAddress(savedIp, mode);
             if (ip == null) {
-                showConnectionMessage(mode == ReceiverLink.Mode.VPN ? "Escribe la IP de Tailscale que muestra tu PC."
+                showConnectionMessage(mode == ReceiverLink.Mode.VPN ? "Escribe la IP privada de la PC."
                         : "Escribe la dirección IP que aparece en Windows.", true);
                 return;
             }
@@ -966,16 +971,6 @@ public final class MainActivity extends Activity {
         refresh();
     }
 
-    private void openTailscale() {
-        Intent launch = getPackageManager().getLaunchIntentForPackage("com.tailscale.ipn");
-        try {
-            startActivity(launch != null ? launch : new Intent(Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://tailscale.com/download/android")));
-        } catch (RuntimeException unavailable) {
-            showConnectionMessage("Instala o abre Tailscale y conecta ambos equipos a la misma cuenta o red privada.", true);
-        }
-    }
-
     private void pasteRoute() {
         android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         android.content.ClipData data = clipboard == null ? null : clipboard.getPrimaryClip();
@@ -1005,7 +1000,10 @@ public final class MainActivity extends Activity {
     private static InetAddress validAddress(String ip, ReceiverLink.Mode route) {
         InetAddress address = Wire.parseAddress(ip);
         if (address == null) return null;
-        return (route == ReceiverLink.Mode.VPN ? Wire.isVpnAddress(address) : Wire.isLocalAddress(address)) ? address : null;
+        if (route == ReceiverLink.Mode.VPN) {
+            return Wire.isVpnAddress(address) || address.isSiteLocalAddress() ? address : null;
+        }
+        return Wire.isLocalAddress(address) ? address : null;
     }
 
     private static int portNumber(String value) {
@@ -1034,10 +1032,10 @@ public final class MainActivity extends Activity {
         }
         boolean active = state == ReceiverLink.State.CONNECTED;
         pairingHeading.setText(active ? "Sesión activa" : "Código de Windows");
-        routeHint.setText(active ? "Esta sesión usa " + (mode == ReceiverLink.Mode.USB ? "el cable USB." : mode == ReceiverLink.Mode.VPN ? "Tailscale." : "la red local.")
+        routeHint.setText(active ? "Esta sesión usa " + (mode == ReceiverLink.Mode.USB ? "el cable USB." : mode == ReceiverLink.Mode.VPN ? "una red privada." : "la red local.")
                 : mode == ReceiverLink.Mode.LAN ? "Conecta Android y Windows a la misma red."
                 : mode == ReceiverLink.Mode.USB ? "Conecta un cable de datos, abre los ajustes de USB y activa Compartir Internet por USB. La PC aparecerá debajo."
-                : "Abre Tailscale en los dos equipos con la misma cuenta. Copia la dirección Tailscale desde Red en el emisor e introdúcela aquí.");
+                : "Escribe la IP de la PC en una red privada accesible desde este dispositivo.");
         List<ReceiverLink.Endpoint> candidates = discoveredDevices();
         discovery.setVisibility(mode == ReceiverLink.Mode.VPN && !active ? View.GONE : View.VISIBLE);
         discovery.setText(active ? computer : candidates.isEmpty() ? "Buscando la PC…" : candidates.size() == 1
@@ -1045,7 +1043,6 @@ public final class MainActivity extends Activity {
                 : candidates.size() + " PC disponibles");
         boolean busy = state != ReceiverLink.State.IDLE;
         boolean usb = mode == ReceiverLink.Mode.USB;
-        tailscale.setVisibility(!active && mode == ReceiverLink.Mode.VPN ? View.VISIBLE : View.GONE);
         boolean knownPrivateRoute = mode == ReceiverLink.Mode.VPN && validAddress(savedIp, mode) != null;
         savedRouteHint.setVisibility(!active && knownPrivateRoute ? View.VISIBLE : View.GONE);
         if (knownPrivateRoute) savedRouteHint.setText("Dirección de tu PC guardada");
@@ -1096,7 +1093,7 @@ public final class MainActivity extends Activity {
         displayMap.status(connected, connected && !secondary.isEmpty());
         paintPowerIcons();
         homeOpen.setText(connected ? "Abrir escritorio  →" : "Vincular PC  →");
-        String route = linkedMode == ReceiverLink.Mode.USB ? "USB" : linkedMode == ReceiverLink.Mode.VPN ? "Tailscale" : "red local";
+        String route = linkedMode == ReceiverLink.Mode.USB ? "USB" : linkedMode == ReceiverLink.Mode.VPN ? "red privada" : "red local";
         String connectionLabel = connected ? "Conectado" : state == ReceiverLink.State.IDLE ? "Sin conexión" : "Conectando";
         badge.setText(compactHeader ? "" : connectionLabel);
         badge.setContentDescription(connectionLabel);
@@ -1903,7 +1900,7 @@ public final class MainActivity extends Activity {
 
     private View featureTile(String symbol, String heading, String detail, boolean warm, Runnable action) {
         LinearLayout tile = vertical();
-        int fill = warm ? (dark ? 0xFF17413F : 0xFFCAF2E3) : (dark ? 0xFF203E72 : 0xFFDCE9FF);
+        int fill = warm ? (dark ? 0xFF17413F : 0xFFCAF2E3) : (dark ? 0xFF234456 : 0xFFD8EBEF);
         int ink = warm ? (dark ? MINT : 0xFF155849) : (dark ? 0xFFBDD8FF : 0xFF164999);
         tile.setBackground(tappable(fill, 14, 0));
         tile.setPadding(dp(13), dp(12), dp(13), dp(13));
@@ -1964,8 +1961,8 @@ public final class MainActivity extends Activity {
     private View actionRow(String symbol, String heading, TextView detail, Runnable action) {
         LinearLayout row = horizontal();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(67));
-        row.setPadding(dp(11), dp(8), dp(12), dp(8));
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(9), dp(5), dp(9), dp(5));
         row.setBackground(tappable(PANEL, 8, 0));
         row.addView(iconBadge(symbol), lp(dp(38), dp(38)));
         LinearLayout titles = vertical();

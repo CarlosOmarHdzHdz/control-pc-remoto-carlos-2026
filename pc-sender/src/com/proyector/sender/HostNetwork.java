@@ -46,8 +46,8 @@ final class HostNetwork {
                 String name = (network.getName() + " " + description).toLowerCase(Locale.ROOT);
                 for (InterfaceAddress candidate : network.getInterfaceAddresses()) {
                     InetAddress address = candidate.getAddress();
-                    if (Wire.isVpnAddress(address) && name.contains("tailscale")) {
-                        routes.add(new Route(address, null, "VPN", "Tailscale"));
+                    if (Wire.isVpnAddress(address) && (network.isPointToPoint() || name.contains("tailscale") || name.contains("vpn"))) {
+                        routes.add(new Route(address, null, "VPN", "Red privada"));
                     } else if (Wire.isLocalAddress(address) && candidate.getBroadcast() != null) {
                         boolean usb = usbInterface(name);
                         routes.add(new Route(address, candidate.getBroadcast(), usb ? "USB" : "LAN",

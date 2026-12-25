@@ -13,7 +13,6 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.ByteArrayOutputStream;
 import java.net.BindException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -21,9 +20,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.prefs.Preferences;
 
 public final class Main {
-    private static final Color INK = new Color(0x101E38);
-    private static final Color[] LIGHT = palette(0xF1F5F9, 0xFFFFFF, 0xEBF1F7, 0xCEDBE6, 0x12253A, 0x4E6277, 0x1155C2, 0x963B1E);
-    private static final Color[] DARK = palette(0x0C1524, 0x172639, 0x20334A, 0x364A60, 0xF0F6FF, 0xB4C4D6, 0x9DF5D1, 0xFFBA96);
+    private static final Color INK = new Color(0x102C31);
+    private static final Color[] LIGHT = palette(0xF1F5F2, 0xFFFFFF, 0xEAF1EF, 0xCEDBD6, 0x132F30, 0x496563, 0x08675E, 0x963B1E);
+    private static final Color[] DARK = palette(0x0B191B, 0x13292B, 0x20383B, 0x365052, 0xF0F6FF, 0xB4C4D6, 0xB9F58A, 0xFFBA96);
     private static Color BACKGROUND, CARD, WELL, BORDER, TEXT, MUTED, ACCENT, AMBER;
     private static Color[] currentPalette = LIGHT;
     static { usePalette(LIGHT); }
@@ -54,7 +53,7 @@ public final class Main {
         if (part instanceof Container group) for (Component child : group.getComponents()) recolor(child, from);
     }
 
-    private static final Color MINT = new Color(0x9DF5D1);
+    private static final Color MINT = new Color(0xB9F58A);
     private static final Color ON_INK = new Color(0xF3FAFF);
     private static final Color SUBTLE_INK = new Color(0xD4E6FB);
     private static final String[] SECTIONS = {"Vinculación", "Pantallas", "Red"};
@@ -119,11 +118,10 @@ public final class Main {
         private final JComboBox<String> resolution = new FieldCombo<>(Wire.RESOLUTIONS.clone());
         private final JComboBox<String> fps = new FieldCombo<>(new String[]{"12 FPS", "20 FPS", "30 FPS", "45 FPS", "60 FPS"});
         private final JButton usbSetup = button("Preparar cable ADB", false);
-        private final JButton virtualSetup = button("Preparar monitor virtual", true);
         private final JPanel routes = column();
         private final JLabel lanState = label("Buscando adaptador", 12, MUTED, false);
         private final JLabel usbState = label("Conecta el cable", 12, MUTED, false);
-        private final JLabel vpnState = label("Abre Tailscale", 12, MUTED, false);
+        private final JLabel vpnState = label("IP manual", 12, MUTED, false);
         private final JPanel usbSection = card();
         private final JPanel vpnSection = card();
         private final CardLayout layout = new CardLayout();
@@ -176,7 +174,7 @@ public final class Main {
             stats.add(videoLimit);
             footer.add(stats, BorderLayout.EAST);
             timerButton.addActionListener(event -> editTimer());
-            footer.add(timerButton, BorderLayout.WEST);
+
             countdown.start();
             root.add(footer, BorderLayout.SOUTH);
             selectSection(0, false);
@@ -308,7 +306,7 @@ public final class Main {
             hero.setLayout(new BorderLayout(12, 0));
             hero.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 14));
             JPanel details = column();
-            addSpaced(details, editorial("Vincular Android", 28, ON_INK), 0);
+            addSpaced(details, editorial("Vincular Android", 23, ON_INK), 0);
             addSpaced(details, label("Código de conexión", 13, SUBTLE_INK, false), 9);
             pin.setFont(new Font("Consolas", Font.BOLD, 44));
             pin.setForeground(MINT);
@@ -316,8 +314,8 @@ public final class Main {
             addSpaced(details, pin, 1);
             addSpaced(details, copyPin, 3);
             hero.add(details, BorderLayout.CENTER);
-            hero.add(new DeviceImage(), BorderLayout.EAST);
-            addSpaced(page, hero, 0);
+            hero.add(new DeviceImage(), BorderLayout.NORTH);
+
 
             JPanel setup = card();
             JPanel actions = new JPanel(new BorderLayout(12, 0));
@@ -342,16 +340,26 @@ public final class Main {
             JPanel connectionSetup = column();
             addSpaced(connectionSetup, label("Emisor de Windows", 14, TEXT, true), 0);
             addSpaced(connectionSetup, actions, 7);
-            JPanel setupColumns = grid(2);
-            setupColumns.add(connectionSetup);
-            setupColumns.add(identityInfo);
+            JPanel setupColumns = column();
+            addSpaced(setupColumns, connectionSetup, 0);
+            addSpaced(setupColumns, identityInfo, 16);
             addSpaced(setup, setupColumns, 0);
-            addSpaced(page, setup, 10);
+            JPanel overview = grid(2);
+            overview.add(hero);
+            JPanel tools = column();
+            addSpaced(tools, setup, 0);
+            JPanel timer = card();
+            addSpaced(timer, label("Apagado programado", 16, TEXT, true), 0);
+            addSpaced(timer, new WrapText("Mantén Orbivía abierta o minimizada para que siga la cuenta."), 6);
+            addSpaced(timer, timerButton, 10);
+            addSpaced(tools, timer, 12);
+            overview.add(tools);
+            addSpaced(page, overview, 0);
             JPanel available = grid(3);
             available.add(routeTile("Wi-Fi / LAN", lanState, 2, null));
             available.add(routeTile("Cable USB", usbState, 3, usbSection));
             available.add(routeTile("Otra red", vpnState, 0, vpnSection));
-            addSpaced(page, available, 10);
+            addSpaced(page, available, 12);
             return page;
         }
 
@@ -391,16 +399,21 @@ public final class Main {
             devices.add(targets);
             devices.add(map);
             addSpaced(page, devices, 12);
+            JButton openSettings = button("Configuración de pantallas", false);
+            openSettings.addActionListener(event -> {
+                try { new ProcessBuilder("explorer.exe", "ms-settings:display").start(); }
+                catch (IOException error) { showMessage("Abre Configuración → Sistema → Pantalla.", true); }
+            });
             JPanel prepare = grid(2);
-            virtualSetup.addActionListener(event -> prepareMonitor());
-            JButton extend = button("Extender escritorio", false);
+
+            JButton extend = button("Extender escritorio", true);
             extend.addActionListener(event -> {
                 try {
                     new ProcessBuilder(ConnectionSetup.windowsTool("DisplaySwitch.exe").toString(), "/extend").start();
                     showMessage("Windows está preparando el escritorio extendido.", false);
                 } catch (IOException failure) { showMessage("Pulsa Win + P y elige Extender.", true); }
             });
-            prepare.add(virtualSetup);
+            prepare.add(openSettings);
             prepare.add(extend);
             addSpaced(page, prepare, 9);
             JPanel transmission = card();
@@ -410,52 +423,15 @@ public final class Main {
             limits.add(field("Resolución máxima", resolution));
             limits.add(field("Velocidad máxima", fps));
             addSpaced(transmission, limits, 9);
-            JButton openSettings = button("Configuración de pantallas", false);
-            openSettings.addActionListener(event -> {
-                try { new ProcessBuilder("explorer.exe", "ms-settings:display").start(); }
-                catch (IOException error) { showMessage("Abre Configuración → Sistema → Pantalla.", true); }
-            });
             JButton resetLimits = button("Restablecer límites", false);
             resetLimits.addActionListener(event -> {
                 resolution.setSelectedIndex(Wire.RESOLUTIONS.length - 1);
                 fps.setSelectedIndex(Wire.FRAME_RATES.length - 1);
                 showMessage("Límites restablecidos a 1080p y 60 FPS.", false);
             });
-            JPanel buttons = grid(2);
-            buttons.add(openSettings);
-            buttons.add(resetLimits);
-            addSpaced(transmission, buttons, 11);
+            addSpaced(transmission, resetLimits, 11);
             addSpaced(page, transmission, 10);
             return page;
-        }
-
-        private void openPage(String url) {
-            try { Desktop.getDesktop().browse(URI.create(url)); }
-            catch (IOException | UnsupportedOperationException failure) { showMessage("Abre " + url, true); }
-        }
-
-        private void prepareMonitor() {
-            int choice = JOptionPane.showConfirmDialog(this,
-                    "Se abrirá Virtual Driver Control. Si hace falta, WinGet descargará la herramienta de VirtualDrivers.\n"
-                    + "Elige el controlador de pantalla y pulsa Install. Windows puede pedirte permiso.\n"
-                    + "Después vuelve aquí y pulsa Extender escritorio.", "Preparar monitor virtual",
-                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.INFORMATION_MESSAGE);
-            if (choice != JOptionPane.OK_OPTION) return;
-            virtualSetup.setEnabled(false);
-            showMessage("Preparando Virtual Driver Control…", false);
-            WindowsControl.daemon(() -> {
-                try {
-                    Desktop.getDesktop().open(ConnectionSetup.installControl().toFile());
-                    SwingUtilities.invokeLater(() -> showMessage("En Virtual Driver Control, instala o activa el controlador de pantalla.", false));
-                } catch (Exception failure) {
-                    SwingUtilities.invokeLater(() -> {
-                        if (!isDisplayable()) return;
-                        showMessage("Virtual Driver Control está disponible en la página oficial.", true);
-                        if (JOptionPane.showConfirmDialog(this, "WinGet no pudo abrir la herramienta. ¿Abrir la descarga oficial?",
-                                "Monitor virtual", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) openPage(ConnectionSetup.DRIVER_PAGE);
-                    });
-                } finally { SwingUtilities.invokeLater(() -> virtualSetup.setEnabled(true)); }
-            }, "prepare-monitor").start();
         }
 
         private void prepareCable() {
@@ -489,10 +465,13 @@ public final class Main {
             addSpaced(usbSection, usbSetup, 6);
 
             addSpaced(vpnSection, sectionTitle("Otra red", 2), 0);
-            addSpaced(vpnSection, new WrapText("Abre Tailscale en ambos equipos. Copia la dirección de la PC y pégala en Conexión → Otra red en Android."), 4);
-            JButton vpn = button("Obtener Tailscale", false);
-            vpn.addActionListener(event -> openPage("https://tailscale.com/download/windows"));
-            addSpaced(vpnSection, vpn, 6);
+            addSpaced(vpnSection, new WrapText("Usa una dirección privada accesible desde Android. Si estás cerca, crea una red local desde Windows."), 4);
+            JButton hotspot = button("Zona móvil de Windows", false);
+            hotspot.addActionListener(event -> {
+                try { new ProcessBuilder(Path.of(System.getenv("SystemRoot"), "explorer.exe").toString(), "ms-settings:network-mobilehotspot").start(); }
+                catch (IOException unavailable) { showMessage("Abre Red e Internet en Configuración de Windows.", true); }
+            });
+            addSpaced(vpnSection, hotspot, 8);
             JPanel setup = grid(2);
             setup.add(usbSection);
             setup.add(vpnSection);
@@ -642,7 +621,7 @@ public final class Main {
                 currentRoutes = active;
                 routeStatus(lanState, "LAN", "Sin red local");
                 routeStatus(usbState, "USB", "Conecta el cable");
-                routeStatus(vpnState, "VPN", "Abre Tailscale");
+                routeStatus(vpnState, "VPN", "IP manual");
                 routes.removeAll();
                 if (active.isEmpty()) addSpaced(routes, label("Conecta esta PC por Wi-Fi, Ethernet o USB.", 13, MUTED, false), 0);
                 for (HostNetwork.Route route : active) {
@@ -961,7 +940,7 @@ public final class Main {
         @Override protected void paintComponent(Graphics source) {
             Graphics2D g = (Graphics2D) source.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setPaint(new GradientPaint(0, getHeight(), INK, getWidth(), 0, new Color(0x235CA6)));
+            g.setPaint(new GradientPaint(0, getHeight(), INK, getWidth(), 0, new Color(0x17665F)));
             g.fillRoundRect(0, 0, getWidth(), getHeight(), 22, 22);
             g.dispose();
             super.paintComponent(source);
@@ -976,7 +955,7 @@ public final class Main {
                 if (stream != null) loaded = javax.imageio.ImageIO.read(stream);
             } catch (IOException ignored) { }
             devices = loaded;
-            setPreferredSize(new Dimension(238, 146));
+            setPreferredSize(new Dimension(220, 114));
         }
         @Override protected void paintComponent(Graphics source) {
             if (devices == null) return;
